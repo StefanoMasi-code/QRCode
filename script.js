@@ -1,5 +1,6 @@
 /**
- * Gift Card Digitale Interattiva con Effetto Gratta e Vinci + Flip 3D sul Retro
+ * Gift Card Digitale Interattiva con Effetto Gratta e Vinci + Swipe Destra -> Sinistra
+ * Mostra sempre una sola faccia alla volta (fronte oppure retro, mai entrambi insieme).
  */
 (() => {
   'use strict';
@@ -7,17 +8,18 @@
   const REVEAL_THRESHOLD = 0.60;
   const BASE_BRUSH_RADIUS = 26;
   const CHECK_INTERVAL_MS = 140;
+  const SWIPE_THRESHOLD_PX = 65;
 
-  const sceneEl = document.getElementById('card-3d-scene');
+  const viewEl = document.getElementById('card-view');
+  const frontFaceEl = document.getElementById('card-face-front');
+  const backFaceEl = document.getElementById('card-face-back');
   const zoneEl = document.getElementById('scratch-zone');
   const canvas = document.getElementById('scratch-canvas');
   const hintEl = document.getElementById('scratch-hint');
 
-  const flipTopBtn = document.getElementById('flip-card-btn');
-  const flipTopLabel = document.getElementById('flip-btn-label');
-  const flipBannerEl = document.getElementById('post-scratch-flip-banner');
-  const flipInlineBtn = document.getElementById('flip-inline-trigger');
-  const flipBackBtn = document.getElementById('flip-back-btn');
+  const swipeBarEl = document.getElementById('swipe-status-bar');
+  const swipeStatusText = document.getElementById('swipe-status-text');
+  const postScratchSwipeHint = document.getElementById('post-scratch-swipe-hint');
 
   if (!zoneEl || !canvas) return;
 
@@ -39,6 +41,13 @@
   let logicalHeight = 0;
   let dpr = 1;
 
+  // Stato swipe attivo solo dopo aver grattato
+  let isSwipeTracking = false;
+  let swipePointerId = null;
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let swipeDeltaX = 0;
+
   document.querySelectorAll('img').forEach((img) => {
     img.addEventListener('error', () => {
       img.style.display = 'none';
@@ -46,51 +55,94 @@
   });
 
   requestAnimationFrame(() => {
-    if (sceneEl) sceneEl.classList.add('is-ready');
+    if (viewEl) viewEl.classList.add('is-ready');
   });
 
-  function syncFlipUI() {
-    if (flipTopBtn) {
-      flipTopBtn.disabled = !isRevealed;
-      flipTopBtn.classList.toggle('is-unlocked', isRevealed);
-      flipTopBtn.setAttribute('aria-pressed', String(isFlipped));
+  function syncCardVisibility() {
+    const showBack = isRevealed && isFlipped;
+
+    if (frontFaceEl) {
+      frontFaceEl.hidden = showBack;
     }
 
-    if (flipTopLabel) {
-      if (!isRevealed) {
-        flipTopLabel.textContent = 'Gratta per sbloccare e girare la card';
-      } else if (isFlipped) {
-        flipTopLabel.textContent = 'Gira la card · Torna al fronte';
-      } else {
-        flipTopLabel.textContent = 'Gira la card · Leggi le postille sul retro';
-      }
+    if (backFaceEl) {
+      backFaceEl.hidden = !showBack;
     }
 
-    if (flipBannerEl && isRevealed) {
-      flipBannerEl.hidden = isFlipped;
+    if (viewEl) {
+      viewEl.classList.toggle('is-back-unlocked', isRevealed);
+      viewEl.classList.toggle('is-flipped', showBack);
+      viewEl.style.transform = '';
+    }
+
+    if (swipeBarEl) {
+      swipeBarEl.hidden = !isRevealed;
+    }
+
+    if (postScratchSwipeHint) {
+      postScratchSwipeHint.hidden = !isRevealed || showBack;
+    }
+
+    if (swipeStatusText && isRevealed) {
+      swipeStatusText.textContent = showBack
+        ? 'Fai uno swipe da sinistra verso destra per tornare al fronte'
+        : 'Puoi girare la card: fai uno swipe da destra verso sinistra';
     }
   }
 
-  function setFlipped(nextFlipped) {
-    if (!isRevealed || !sceneEl) return;
-    isFlipped = Boolean(nextFlipped);
-    sceneEl.classList.toggle('is-flipped', isFlipped);
-    syncFlipUI();
-  }
-
-  function toggleFlip() {
+  function setFlippedState(nextFlipped) {
     if (!isRevealed) return;
-    setFlipped(!isFlipped);
+    isFlipped = Boolean(nextFlipped);
+    syncCardVisibility();
   }
 
-  if (flipTopBtn) {
-    flipTopBtn.addEventListener('click', toggleFlip);
-  }
-  if (flipInlineBtn) {
-    flipInlineBtn.addEventListener('click', () => setFlipped(true));
-  }
-  if (flipBackBtn) {
-    flipBackBtn.addEventListener('click', () => setFlipped(false));
+  // Gestione swipe orizzontale sulla card solo dopo aver grattato il regalo
+  if (viewEl) {
+    viewEl.addEventListener('pointerdown', (event) => {
+      if (!isRevealed) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+      isSwipeTracking = true;
+      swipePointerId = event.pointerId;
+      swipeStartX = event.clientX;
+      swipeStartY = event.clientY;
+      swipeDeltaX = 0;
+    });
+
+    viewEl.addEventListener('pointermove', (event) => {
+      if (!isSwipeTracking || !isRevealed) return;
+      if (swipePointerId !== null && event.pointerId !== swipePointerId) return;
+
+      const dx = event.clientX - swipeStartX;
+      const dy = event.clientY - swipeStartY;
+
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 12) return;
+
+      swipeDeltaX = dx;
+      const clampedDx = Math.max(-36, Math.min(36, swipeDeltaX * 0.25));
+      viewEl.style.transform = `translateX(${clampedDx.toFixed(1)}px)`;
+    });
+
+    function endSwipe(event) {
+      if (!isSwipeTracking) return;
+      if (swipePointerId !== null && event && event.pointerId !== swipePointerId) return;
+
+      isSwipeTracking = false;
+      swipePointerId = null;
+      viewEl.style.transform = '';
+
+      // Swipe da destra verso sinistra (dx <= -SWIPE_THRESHOLD_PX) per mostrare il retro
+      if (!isFlipped && swipeDeltaX <= -SWIPE_THRESHOLD_PX) {
+        setFlippedState(true);
+      } else if (isFlipped && swipeDeltaX >= SWIPE_THRESHOLD_PX) {
+        // Swipe da sinistra verso destra (dx >= SWIPE_THRESHOLD_PX) per tornare al fronte
+        setFlippedState(false);
+      }
+      swipeDeltaX = 0;
+    }
+
+    viewEl.addEventListener('pointerup', endSwipe);
+    viewEl.addEventListener('pointercancel', endSwipe);
   }
 
   function getBrushRadius() {
@@ -248,7 +300,7 @@
     }
 
     zoneEl.classList.add('is-revealed');
-    syncFlipUI();
+    syncCardVisibility();
 
     if (!prefersReducedMotion) {
       zoneEl.classList.add('is-celebrating');
@@ -392,7 +444,7 @@
     window.addEventListener('resize', resizeCanvas, { passive: true });
   }
 
-  syncFlipUI();
+  syncCardVisibility();
   window.addEventListener('load', resizeCanvas, { once: true });
   resizeCanvas();
 })();
