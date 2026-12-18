@@ -1,19 +1,19 @@
 /**
- * Gift Card Digitale Interattiva con Effetto Gratta e Vinci + Swipe Destra -> Sinistra
- * Mostra sempre una sola faccia alla volta (fronte oppure retro, mai entrambi insieme).
+ * Gift Card Digitale Interattiva con Gratta e Vinci a Copertura Totale del Fronte
+ * + Swipe Destra -> Sinistra (una sola faccia visibile alla volta).
  */
 (() => {
   'use strict';
 
-  const REVEAL_THRESHOLD = 0.60;
-  const BASE_BRUSH_RADIUS = 26;
+  const REVEAL_THRESHOLD = 0.65;
+  const BASE_BRUSH_RADIUS = 34;
   const CHECK_INTERVAL_MS = 140;
   const SWIPE_THRESHOLD_PX = 65;
 
   const viewEl = document.getElementById('card-view');
   const frontFaceEl = document.getElementById('card-face-front');
   const backFaceEl = document.getElementById('card-face-back');
-  const zoneEl = document.getElementById('scratch-zone');
+  const frontContainerEl = document.getElementById('front-scratch-container');
   const canvas = document.getElementById('scratch-canvas');
   const hintEl = document.getElementById('scratch-hint');
 
@@ -21,7 +21,7 @@
   const swipeStatusText = document.getElementById('swipe-status-text');
   const postScratchSwipeHint = document.getElementById('post-scratch-swipe-hint');
 
-  if (!zoneEl || !canvas) return;
+  if (!frontContainerEl || !canvas) return;
 
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
@@ -41,7 +41,7 @@
   let logicalHeight = 0;
   let dpr = 1;
 
-  // Stato swipe attivo solo dopo aver grattato
+  // Stato swipe attivo solo dopo aver grattato tutta la parte frontale
   let isSwipeTracking = false;
   let swipePointerId = null;
   let swipeStartX = 0;
@@ -96,7 +96,7 @@
     syncCardVisibility();
   }
 
-  // Gestione swipe orizzontale sulla card solo dopo aver grattato il regalo
+  // Gestione swipe orizzontale sulla card solo dopo aver grattato l'intero fronte
   if (viewEl) {
     viewEl.addEventListener('pointerdown', (event) => {
       if (!isRevealed) return;
@@ -131,11 +131,9 @@
       swipePointerId = null;
       viewEl.style.transform = '';
 
-      // Swipe da destra verso sinistra (dx <= -SWIPE_THRESHOLD_PX) per mostrare il retro
       if (!isFlipped && swipeDeltaX <= -SWIPE_THRESHOLD_PX) {
         setFlippedState(true);
       } else if (isFlipped && swipeDeltaX >= SWIPE_THRESHOLD_PX) {
-        // Swipe da sinistra verso destra (dx >= SWIPE_THRESHOLD_PX) per tornare al fronte
         setFlippedState(false);
       }
       swipeDeltaX = 0;
@@ -146,7 +144,7 @@
   }
 
   function getBrushRadius() {
-    const scale = Math.min(1.25, Math.max(0.82, logicalWidth / 560));
+    const scale = Math.min(1.3, Math.max(0.85, logicalWidth / 640));
     return Math.round(BASE_BRUSH_RADIUS * scale);
   }
 
@@ -155,38 +153,47 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
 
-    const grad = ctx.createLinearGradient(0, 0, logicalWidth, logicalHeight);
-    grad.addColorStop(0, '#5a6355');
-    grad.addColorStop(0.5, '#4c5448');
-    grad.addColorStop(1, '#3d443a');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, logicalWidth, logicalHeight);
+    // Banda superiore crema e corpo verde bosco come la card stampata, ma opaco
+    const topBandHeight = Math.min(92, Math.max(54, Math.round(logicalHeight * 0.14)));
+    ctx.fillStyle = '#ddd2bc';
+    ctx.fillRect(0, 0, logicalWidth, topBandHeight);
 
-    const step = 12;
+    const grad = ctx.createLinearGradient(0, topBandHeight, logicalWidth, logicalHeight);
+    grad.addColorStop(0, '#4f584b');
+    grad.addColorStop(0.5, '#41483e');
+    grad.addColorStop(1, '#343a32');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, topBandHeight, logicalWidth, logicalHeight - topBandHeight);
+
+    // Texture puntinata leggera
+    const step = 14;
     ctx.fillStyle = 'rgba(230, 220, 200, 0.08)';
-    for (let y = 6; y < logicalHeight; y += step) {
-      for (let x = (y / step) % 2 === 0 ? 6 : 12; x < logicalWidth; x += step) {
+    for (let y = topBandHeight + 8; y < logicalHeight; y += step) {
+      for (let x = 8; x < logicalWidth; x += step) {
         ctx.beginPath();
-        ctx.arc(x, y, 1.15, 0, Math.PI * 2);
+        ctx.arc(x, y, 1.2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    ctx.strokeStyle = 'rgba(230, 220, 200, 0.32)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(8, 8, Math.max(0, logicalWidth - 16), Math.max(0, logicalHeight - 16));
+    // Cornice interna
+    ctx.strokeStyle = 'rgba(230, 220, 200, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 10, Math.max(0, logicalWidth - 20), Math.max(0, logicalHeight - 20));
 
-    const titleSize = Math.max(15, Math.min(24, Math.round(logicalWidth * 0.036)));
+    // Scritta centrale di invito al grattamento totale
+    const centerY = topBandHeight + (logicalHeight - topBandHeight) * 0.46;
+    const titleSize = Math.max(18, Math.min(34, Math.round(logicalWidth * 0.042)));
     ctx.font = `700 ${titleSize}px 'Fredoka', 'Trebuchet MS', sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.fillText('GRATTA QUI PER SCOPRIRE IL REGALO', logicalWidth / 2, logicalHeight / 2 - 10);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('GRATTA TUTTA LA CARD', logicalWidth / 2, centerY - 14);
 
-    const subSize = Math.max(11, Math.min(15, Math.round(logicalWidth * 0.022)));
+    const subSize = Math.max(12, Math.min(18, Math.round(logicalWidth * 0.024)));
     ctx.font = `600 ${subSize}px 'Quicksand', sans-serif`;
-    ctx.fillStyle = 'rgba(230, 220, 200, 0.82)';
-    ctx.fillText('Scorri con il dito o con il mouse', logicalWidth / 2, logicalHeight / 2 + 16);
+    ctx.fillStyle = '#e6dcc8';
+    ctx.fillText('Scorri con il dito o con il mouse per svelare il buono', logicalWidth / 2, centerY + 18);
 
     ctx.restore();
   }
@@ -194,7 +201,7 @@
   function resizeCanvas() {
     if (isRevealed) return;
 
-    const rect = zoneEl.getBoundingClientRect();
+    const rect = frontContainerEl.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
     dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -270,7 +277,7 @@
 
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const data = imageData.data;
-    const stride = 16;
+    const stride = 24;
     let transparentCount = 0;
     let totalSampled = 0;
 
@@ -299,85 +306,15 @@
       hintEl.classList.add('is-hidden');
     }
 
-    zoneEl.classList.add('is-revealed');
+    frontContainerEl.classList.add('is-revealed');
     syncCardVisibility();
 
     if (!prefersReducedMotion) {
-      zoneEl.classList.add('is-celebrating');
-      spawnSubtleParticles();
+      frontContainerEl.classList.add('is-celebrating');
       window.setTimeout(() => {
-        zoneEl.classList.remove('is-celebrating');
+        frontContainerEl.classList.remove('is-celebrating');
       }, 600);
     }
-  }
-
-  function spawnSubtleParticles() {
-    const particleCanvas = document.createElement('canvas');
-    particleCanvas.width = Math.round(logicalWidth * dpr);
-    particleCanvas.height = Math.round(logicalHeight * dpr);
-    particleCanvas.style.cssText =
-      'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;';
-
-    zoneEl.appendChild(particleCanvas);
-    const pCtx = particleCanvas.getContext('2d');
-    if (!pCtx) {
-      particleCanvas.remove();
-      return;
-    }
-
-    const colors = ['#e6dcc8', '#ffffff', '#c7b897', '#9fb096'];
-    const count = 24;
-    const particles = Array.from({ length: count }, (_, idx) => {
-      const angle = (Math.PI * 2 * idx) / count + (Math.random() - 0.5) * 0.4;
-      const speed = 1.4 + Math.random() * 2.4;
-      return {
-        x: logicalWidth * 0.5,
-        y: logicalHeight * 0.5,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 0.8,
-        size: 3 + Math.random() * 3.5,
-        color: colors[idx % colors.length],
-        alpha: 1,
-        rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.16
-      };
-    });
-
-    let frame = 0;
-    const maxFrames = 36;
-
-    function stepParticles() {
-      frame += 1;
-      pCtx.save();
-      pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      pCtx.clearRect(0, 0, logicalWidth, logicalHeight);
-
-      particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.06;
-        p.rotation += p.vRot;
-        p.alpha = Math.max(0, 1 - frame / maxFrames);
-
-        pCtx.save();
-        pCtx.globalAlpha = p.alpha;
-        pCtx.translate(p.x, p.y);
-        pCtx.rotate(p.rotation);
-        pCtx.fillStyle = p.color;
-        pCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-        pCtx.restore();
-      });
-
-      pCtx.restore();
-
-      if (frame < maxFrames) {
-        window.requestAnimationFrame(stepParticles);
-      } else {
-        particleCanvas.remove();
-      }
-    }
-
-    window.requestAnimationFrame(stepParticles);
   }
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -439,7 +376,7 @@
     const resizeObserver = new ResizeObserver(() => {
       resizeCanvas();
     });
-    resizeObserver.observe(zoneEl);
+    resizeObserver.observe(frontContainerEl);
   } else {
     window.addEventListener('resize', resizeCanvas, { passive: true });
   }
