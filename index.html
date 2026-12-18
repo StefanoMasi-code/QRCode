@@ -16,7 +16,7 @@
 <body>
   <main class="page-shell">
     <div class="card-stage">
-      <!-- Indicatore in alto: attivo solo dopo aver grattato per avvisare dello swipe -->
+      <!-- Indicatore in alto: attivo solo dopo aver grattato tutta la card per avvisare dello swipe -->
       <div class="swipe-status-bar" id="swipe-status-bar" hidden>
         <span class="swipe-status-pill" id="swipe-status-pill">
           <span class="swipe-arrow" aria-hidden="true">←</span>
@@ -26,95 +26,92 @@
 
       <div class="card-view" id="card-view">
         <!-- ================================================================
-             FRONTE
+             FRONTE (Interamente coperto da scratch-canvas finché non si gratta)
              ================================================================ -->
         <article
           class="gift-card card-face card-face--front"
           id="card-face-front"
           aria-label="Fronte del Buono Ufficiale per un'Avventura con gli Alpaca"
         >
-          <header class="card-top-band">
-            <img
-              src="assets/logo-alpacas-la-foppa.png"
-              alt="Logo Alpacas La Foppa"
-              class="brand-badge"
-            />
-          </header>
+          <div class="front-scratch-container" id="front-scratch-container">
+            <!-- Contenuto nascosto sotto la patina grattabile dell'intera card -->
+            <div class="front-revealed-content" id="front-revealed-content">
+              <header class="card-top-band">
+                <img
+                  src="assets/logo-alpacas-la-foppa.png"
+                  alt="Logo Alpacas La Foppa"
+                  class="brand-badge"
+                />
+              </header>
 
-          <section class="card-body">
-            <img
-              src="assets/alpaca-line-doodle.png"
-              alt=""
-              aria-hidden="true"
-              class="corner-doodle"
-            />
+              <section class="card-body">
+                <img
+                  src="assets/alpaca-line-doodle.png"
+                  alt=""
+                  aria-hidden="true"
+                  class="corner-doodle"
+                />
 
-            <div class="card-headline-group">
-              <h1 class="card-title">
-                <span class="title-line">BUONO UFFICIALE PER</span>
-                <span class="title-line">UN'AVVENTURA CON GLI</span>
-                <span class="title-line">ALPACA</span>
-              </h1>
-              <p class="card-subtitle">
-                Hai appena ricevuto il diritto di utilizzare Stefano per un'uscita fuori porta in compagnia degli alpaca
-                <span class="subtitle-break">Manca solo un piccolo dettaglio: decidere quando partire</span>
-              </p>
+                <div class="card-headline-group">
+                  <h1 class="card-title">
+                    <span class="title-line">BUONO UFFICIALE PER</span>
+                    <span class="title-line">UN'AVVENTURA CON GLI</span>
+                    <span class="title-line">ALPACA</span>
+                  </h1>
+                  <p class="card-subtitle">
+                    Hai appena ricevuto il diritto di utilizzare Stefano per un'uscita fuori porta in compagnia degli alpaca
+                    <span class="subtitle-break">Manca solo un piccolo dettaglio: decidere quando partire</span>
+                  </p>
+                </div>
+
+                <div class="reward-summary" id="reward-summary">
+                  <span class="reward-eyebrow">REGALO SBLOCCATO</span>
+                  <h2 class="reward-title">Uscita &amp; Passeggiata con gli Alpaca</h2>
+                  <p class="reward-description">
+                    Giornata dedicata all'avventura all'aria aperta tra montagne, natura e alpaca, con partenza da concordare insieme.
+                  </p>
+                  <dl class="reward-details">
+                    <div class="reward-detail-item">
+                      <dt>Titolare</dt>
+                      <dd>Cognome STELLACCI</dd>
+                    </div>
+                    <div class="reward-detail-item">
+                      <dt>Data &amp; Scadenza</dt>
+                      <dd>Da definire insieme · Nessuna scadenza (obbligo morale)</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <hr class="card-divider" />
+
+                <footer class="card-footer">
+                  <p class="footer-note">
+                    Valido esclusivamente per il cognome STELLACCI · Nessuna scadenza, solo obbligo morale.
+                  </p>
+                </footer>
+              </section>
             </div>
 
-            <!-- Area interattiva Gratta e Vinci -->
-            <div class="scratch-zone" id="scratch-zone">
-              <div class="hidden-reward" id="hidden-reward" aria-live="polite">
-                <span class="reward-eyebrow">REGALO SBLOCCATO</span>
-                <h2 class="reward-title">Uscita &amp; Passeggiata con gli Alpaca</h2>
-                <p class="reward-description">
-                  Giornata dedicata all'avventura all'aria aperta tra montagne, natura e alpaca, con partenza da concordare insieme.
-                </p>
-                <dl class="reward-details">
-                  <div class="reward-detail-item">
-                    <dt>Titolare</dt>
-                    <dd>Cognome STELLACCI</dd>
-                  </div>
-                  <div class="reward-detail-item">
-                    <dt>Data &amp; Scadenza</dt>
-                    <dd>Da definire insieme · Nessuna scadenza (obbligo morale)</dd>
-                  </div>
-                </dl>
-              </div>
+            <!-- Canvas a copertura totale del fronte -->
+            <canvas
+              id="scratch-canvas"
+              class="scratch-canvas"
+              role="img"
+              aria-label="Superficie completa da grattare per scoprire il fronte della card"
+            ></canvas>
 
-              <canvas
-                id="scratch-canvas"
-                class="scratch-canvas"
-                role="img"
-                aria-label="Superficie da grattare per scoprire i dettagli del regalo"
-              ></canvas>
-
-              <div class="scratch-hint" id="scratch-hint" aria-hidden="true">
-                <span class="scratch-hint-pill">
-                  <svg class="scratch-hint-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 11V6a2 2 0 0 0-4 0v5" />
-                    <path d="M14 10V4a2 2 0 0 0-4 0v6" />
-                    <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
-                    <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
-                  </svg>
-                  <span>GRATTA QUI</span>
-                </span>
-              </div>
+            <div class="scratch-hint" id="scratch-hint" aria-hidden="true">
+              <span class="scratch-hint-pill">
+                <svg class="scratch-hint-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 11V6a2 2 0 0 0-4 0v5" />
+                  <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+                  <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+                  <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+                </svg>
+                <span>GRATTA TUTTA LA CARD</span>
+              </span>
             </div>
-
-            <!-- Indicazione visibile solo dopo aver grattato: invita allo swipe destra -> sinistra -->
-            <p class="post-scratch-swipe-hint" id="post-scratch-swipe-hint" hidden>
-              <span class="swipe-badge-arrow" aria-hidden="true">←</span>
-              <span>Puoi girare la card: fai uno swipe da destra verso sinistra</span>
-            </p>
-
-            <hr class="card-divider" />
-
-            <footer class="card-footer">
-              <p class="footer-note">
-                Valido esclusivamente per il cognome STELLACCI · Nessuna scadenza, solo obbligo morale.
-              </p>
-            </footer>
-          </section>
+          </div>
         </article>
 
         <!-- ================================================================
@@ -182,6 +179,12 @@
           </section>
         </article>
       </div>
+
+      <!-- Indicazione visibile solo dopo aver grattato tutta la card: invita allo swipe destra -> sinistra -->
+      <p class="post-scratch-swipe-hint" id="post-scratch-swipe-hint" hidden>
+        <span class="swipe-badge-arrow" aria-hidden="true">←</span>
+        <span>Puoi girare la card: fai uno swipe da destra verso sinistra</span>
+      </p>
     </div>
   </main>
 
